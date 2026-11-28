@@ -13,7 +13,7 @@ import { fetchDays } from "./fetchContributions.js";
 import { renderSvg, spriteContentHash } from "./render.js";
 import { spriteFor } from "./sprites/index.js";
 import { renderBlock, updateReadme } from "./readme.js";
-import { commitIfChanged } from "./git.js";
+import { syncFromOrigin, commitIfChanged } from "./git.js";
 
 function inputsFromEnv(env: NodeJS.ProcessEnv): Record<string, string> {
   const out: Record<string, string> = {};
@@ -34,6 +34,7 @@ export async function run(env: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promi
   const workspace = env.GITHUB_WORKSPACE ?? process.cwd();
   const token = env.INPUT_TOKEN ?? env.GITHUB_TOKEN;
   const actor = env.GITHUB_ACTOR ?? "commitchi";
+  await syncFromOrigin(workspace);
   const cfg = loadConfig(
     env.INPUT_CONFIG_PATH ?? join(workspace, "commitchi.yml"),
     inputsFromEnv(env),

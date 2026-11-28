@@ -12,6 +12,16 @@ function identityEnv(actor: string): NodeJS.ProcessEnv {
   };
 }
 
+export async function syncFromOrigin(cwd: string): Promise<boolean> {
+  const remotes = await exec("git", ["remote"], { cwd });
+  if (!remotes.stdout.trim()) return false;
+  const { stdout: branch } = await exec("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd });
+  if (branch.trim() === "HEAD") return false;
+  await exec("git", ["fetch", "origin"], { cwd });
+  await exec("git", ["reset", "--hard", `origin/${branch.trim()}`], { cwd });
+  return true;
+}
+
 export async function commitIfChanged(
   files: string[],
   message: string,
@@ -27,8 +37,6 @@ export async function commitIfChanged(
   const remotes = await git(["remote"]);
   if (remotes.stdout.trim()) {
     const { stdout: branch } = await git(["rev-parse", "--abbrev-ref", "HEAD"]);
-    await git(["fetch", "origin"]);
-    await git(["pull", "--rebase", "origin", branch.trim()]);
     await git(["push", "--quiet", "origin", branch.trim()]);
   }
   return true;

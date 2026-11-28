@@ -155,6 +155,26 @@ describe("pipeline", () => {
     expect(log.stdout).toContain("web edit");
   });
 
+  it("regenerates on top of a remote README edit that would conflict", async () => {
+    const other = mkdtempSync(join(tmpdir(), "commitchi-other-"));
+    await exec("git", ["clone", "--quiet", remote, other]);
+    await exec("git", ["config", "user.email", "other@example.com"], { cwd: other });
+    await exec("git", ["config", "user.name", "Other"], { cwd: other });
+    writeFileSync(join(other, "README.md"), "# Profile\n\nAbout me.\n\nPS: I like turtles.\n");
+    await exec("git", ["add", "-A"], { cwd: other });
+    await exec("git", ["commit", "-q", "-m", "readme edit"], { cwd: other });
+    await exec("git", ["push", "--quiet", "origin", "HEAD"], { cwd: other });
+    rmSync(other, { recursive: true, force: true });
+
+    await run(envFor(dir), fixtureFor([1, 2]));
+
+    const count = await exec("git", ["rev-list", "--count", "HEAD"], { cwd: remote });
+    expect(Number(count.stdout.trim())).toBe(3);
+    const readme = await exec("git", ["show", "HEAD:README.md"], { cwd: remote });
+    expect(readme.stdout).toContain("PS: I like turtles.");
+    expect(readme.stdout).toContain(MARKER_START);
+  });
+
   it("query fetches the profile owner's contributions, not the bot's", async () => {
     let body: unknown;
     const get = (async (_url: string | URL, init?: RequestInit) => {

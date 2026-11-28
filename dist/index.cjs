@@ -8009,6 +8009,15 @@ function identityEnv(actor) {
     GIT_COMMITTER_EMAIL: `${actor}@users.noreply.github.com`
   };
 }
+async function syncFromOrigin(cwd) {
+  const remotes = await exec("git", ["remote"], { cwd });
+  if (!remotes.stdout.trim()) return false;
+  const { stdout: branch } = await exec("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd });
+  if (branch.trim() === "HEAD") return false;
+  await exec("git", ["fetch", "origin"], { cwd });
+  await exec("git", ["reset", "--hard", `origin/${branch.trim()}`], { cwd });
+  return true;
+}
 async function commitIfChanged(files, message, cwd, actor) {
   const env = { ...process.env, ...identityEnv(actor) };
   const git = (args) => exec("git", args, { cwd, env });
@@ -8019,8 +8028,6 @@ async function commitIfChanged(files, message, cwd, actor) {
   const remotes = await git(["remote"]);
   if (remotes.stdout.trim()) {
     const { stdout: branch } = await git(["rev-parse", "--abbrev-ref", "HEAD"]);
-    await git(["fetch", "origin"]);
-    await git(["pull", "--rebase", "origin", branch.trim()]);
     await git(["push", "--quiet", "origin", branch.trim()]);
   }
   return true;
@@ -8040,6 +8047,7 @@ async function run(env, fetchFn) {
   const workspace = env.GITHUB_WORKSPACE ?? process.cwd();
   const token = env.INPUT_TOKEN ?? env.GITHUB_TOKEN;
   const actor = env.GITHUB_ACTOR ?? "commitchi";
+  await syncFromOrigin(workspace);
   const cfg = loadConfig(
     env.INPUT_CONFIG_PATH ?? (0, import_node_path.join)(workspace, "commitchi.yml"),
     inputsFromEnv(env)
