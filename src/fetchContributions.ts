@@ -46,7 +46,7 @@ export async function fetchDays(
   }
   const body = (await res.json()) as {
     data?: unknown;
-    errors?: { message: string }[];
+    errors?: { message: string; type?: string }[];
   };
   if (body.errors?.length) {
     throw new Error(
