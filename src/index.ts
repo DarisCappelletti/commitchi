@@ -51,8 +51,9 @@ export async function run(env: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promi
   const existing = loadState(statePath);
   const birth = existing?.birth ?? today;
 
-  const streak = currentStreak(days, today);
-  const daysSince = daysSinceLastContribution(days, today) ?? diffDays(today, birth);
+  const streak = currentStreak(days.filter((d) => d.date >= birth), today);
+  const daysSince =
+    daysSinceLastContribution(days.filter((d) => d.date >= birth), today) ?? diffDays(today, birth);
   const peak = Math.max(existing?.peakStreak ?? 0, streak);
   const stage = stageFromPeak(peak, cfg.thresholds);
   const mood = moodFromDaysSince(daysSince, cfg.thresholds, cfg.fled.enabled);

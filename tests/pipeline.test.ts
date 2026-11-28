@@ -66,23 +66,33 @@ async function headCount(): Promise<number> {
 
 describe("pipeline", () => {
   it("first run writes sprite, state, README block and commits; second identical run commits nothing", async () => {
-    await run(envFor(dir), fixtureFor([1, 2]));
+    await run(envFor(dir), fixtureFor([0]));
     const readme = readFileSync(join(dir, "README.md"), "utf8");
     expect(readme).toContain(MARKER_START);
     expect(readme).toContain("![Commitchi](commitchi.svg?v=");
-    expect(readme).toContain("Level: Baby | Streak: 2 days | Mood: Pensive");
+    expect(readme).toContain("Level: Baby | Streak: 1 days | Mood: Happy");
     expect(readme).toContain("- Days lived: 1");
     expect(existsSync(join(dir, "commitchi.svg"))).toBe(true);
     const svg = readFileSync(join(dir, "commitchi.svg"), "utf8");
     expect(svg).toContain("<svg");
     const state = JSON.parse(readFileSync(join(dir, "commitchi-state.json"), "utf8"));
-    expect(state.peakStreak).toBe(2);
+    expect(state.peakStreak).toBe(1);
     expect(state.fled).toBe(false);
     const log = await exec("git", ["log", "-1", "--format=%s|%an"], { cwd: dir });
     expect(log.stdout.trim()).toBe("chore(commitchi): update creature [skip ci]|octocat");
     const before = await headCount();
-    await run(envFor(dir), fixtureFor([1, 2]));
+    await run(envFor(dir), fixtureFor([0]));
     expect(await headCount()).toBe(before);
+  });
+
+  it("streak counts only days since birth, not pre-birth history", async () => {
+    await run(envFor(dir), fixtureFor([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]));
+    const readme = readFileSync(join(dir, "README.md"), "utf8");
+    expect(readme).toContain("Level: Baby | Streak: 1 days | Mood: Happy");
+    expect(readme).toContain("- Best streak: 1 days");
+    const state = JSON.parse(readFileSync(join(dir, "commitchi-state.json"), "utf8"));
+    expect(state.peakStreak).toBe(1);
+    expect(state.birth).toBe(isoDay(0));
   });
 
   it("fled: note replaces sprite link and state records fled", async () => {
