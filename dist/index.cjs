@@ -7603,10 +7603,10 @@ function loadConfig(yamlPath, inputs) {
 // src/fetchContributions.ts
 var ENDPOINT = "https://api.github.com/graphql";
 var RETRY_DELAYS_MS = [1e3, 3e3];
-function buildQuery() {
+function buildQuery(login) {
   return {
-    query: `query {
-  viewer {
+    query: `query($login: String!) {
+  user(login: $login) {
     contributionsCollection {
       contributionCalendar {
         weeks {
@@ -7619,12 +7619,12 @@ function buildQuery() {
     }
   }
 }`,
-    variables: {}
+    variables: { login }
   };
 }
 var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function fetchDays(token, get = fetch, wait = sleep) {
-  const { query, variables } = buildQuery();
+async function fetchDays(token, login, get = fetch, wait = sleep) {
+  const { query, variables } = buildQuery(login);
   for (let attempt = 0; ; attempt++) {
     const res = await get(ENDPOINT, {
       method: "POST",
@@ -7648,7 +7648,10 @@ async function fetchDays(token, get = fetch, wait = sleep) {
       await wait(RETRY_DELAYS_MS[attempt]);
       continue;
     }
-    const collection = body.data?.viewer?.contributionsCollection?.contributionCalendar;
+    const collection = body.data?.user?.contributionsCollection?.contributionCalendar;
+    if (!collection) {
+      throw new Error(`GitHub API returned no contribution data for user "${login}"`);
+    }
     const days = [];
     for (const week of collection?.weeks ?? []) {
       for (const d of week.contributionDays ?? []) {
@@ -8043,7 +8046,11 @@ async function run(env, fetchFn) {
   );
   const now = /* @__PURE__ */ new Date();
   const today = now.toISOString().slice(0, 10);
-  const days = await fetchDays(token ?? "", fetchFn ?? fetch);
+  const login = (env.GITHUB_REPOSITORY ?? "").split("/")[0];
+  if (!login) {
+    throw new Error("GITHUB_REPOSITORY is not set: cannot determine whose contributions to fetch");
+  }
+  const days = await fetchDays(token ?? "", login, fetchFn ?? fetch);
   const statePath = (0, import_node_path.join)(workspace, "commitchi-state.json");
   const existing = loadState(statePath);
   const birth = existing?.birth ?? today;

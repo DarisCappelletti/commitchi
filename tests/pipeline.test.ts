@@ -24,7 +24,7 @@ function fixtureFor(greens: number[]): typeof fetch {
   }
   const body = {
     data: {
-      viewer: {
+      user: {
         contributionsCollection: {
           contributionCalendar: { weeks: [{ contributionDays: days }] },
         },
@@ -51,7 +51,12 @@ beforeEach(async () => {
 });
 
 function envFor(workspace: string): NodeJS.ProcessEnv {
-  return { GITHUB_WORKSPACE: workspace, GITHUB_TOKEN: "tok", GITHUB_ACTOR: "octocat" } as NodeJS.ProcessEnv;
+  return {
+    GITHUB_WORKSPACE: workspace,
+    GITHUB_TOKEN: "tok",
+    GITHUB_ACTOR: "octocat",
+    GITHUB_REPOSITORY: "DarisCappelletti/DarisCappelletti",
+  } as NodeJS.ProcessEnv;
 }
 
 async function headCount(): Promise<number> {
@@ -102,16 +107,17 @@ describe("pipeline", () => {
     expect(Number(after.stdout.trim())).toBe(before);
   });
 
-  it("query uses the API default one-year window (no from/to args)", async () => {
+  it("query fetches the profile owner's contributions, not the bot's", async () => {
     let body: unknown;
     const get = (async (_url: string | URL, init?: RequestInit) => {
       body = JSON.parse(String(init?.body));
-      return new Response(JSON.stringify({ data: { viewer: { contributionsCollection: { contributionCalendar: { weeks: [] } } } } }), { status: 200 });
+      return new Response(JSON.stringify({ data: { user: { contributionsCollection: { contributionCalendar: { weeks: [] } } } } }), { status: 200 });
     }) as typeof fetch;
     await run(envFor(dir), get);
-    const sent = body as { variables: Record<string, unknown> };
-    expect(sent.variables).toEqual({});
-    expect((body as { query: string }).query).not.toContain("$from");
+    const sent = body as { variables: { login: string }; query: string };
+    expect(sent.variables.login).toBe("DarisCappelletti");
+    expect(sent.query).toContain("user(login: $login)");
+    expect(sent.query).not.toContain("viewer");
   });
 });
 

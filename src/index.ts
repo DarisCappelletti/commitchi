@@ -41,7 +41,11 @@ export async function run(env: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promi
 
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
-  const days = await fetchDays(token ?? "", fetchFn ?? fetch);
+  const login = (env.GITHUB_REPOSITORY ?? "").split("/")[0];
+  if (!login) {
+    throw new Error("GITHUB_REPOSITORY is not set: cannot determine whose contributions to fetch");
+  }
+  const days = await fetchDays(token ?? "", login, fetchFn ?? fetch);
 
   const statePath = join(workspace, "commitchi-state.json");
   const existing = loadState(statePath);

@@ -19,12 +19,11 @@ const noSleep = async () => {};
 
 describe("fetchContributions", () => {
   it("test_build_query", () => {
-    const q = buildQuery();
+    const q = buildQuery("octocat");
+    expect(q.query).toContain('user(login: $login)');
     expect(q.query).toContain("contributionsCollection");
     expect(q.query).toContain("contributionCalendar");
-    expect(q.query).not.toContain("$from");
-    expect(q.query).not.toContain("$to");
-    expect(q.variables).toEqual({});
+    expect(q.variables).toEqual({ login: "octocat" });
   });
 
   it("test_parses_fixture", async () => {
@@ -33,7 +32,7 @@ describe("fetchContributions", () => {
       called = { url: String(url), init };
       return new Response(JSON.stringify(loadFixture("calendar-fixture.json")), { status: 200 });
     }) as typeof fetch;
-    const days = await fetchDays("tok", get, noSleep);
+    const days = await fetchDays("tok", "octocat", get, noSleep);
     expect(called?.url).toBe("https://api.github.com/graphql");
     const auth = called?.init?.headers as Record<string, string>;
     expect(auth.Authorization).toBe("Bearer tok");
@@ -47,7 +46,7 @@ describe("fetchContributions", () => {
   });
 
   it("test_short_history_fixture", async () => {
-    const days = await fetchDays("tok", mockFetch(loadFixture("calendar-short.json")), noSleep);
+    const days = await fetchDays("tok", "octocat", mockFetch(loadFixture("calendar-short.json")), noSleep);
     expect(days).toEqual([{ date: "2026-11-20", count: 3 }]);
   });
 
@@ -61,7 +60,7 @@ describe("fetchContributions", () => {
       return new Response(JSON.stringify(loadFixture("calendar-short.json")), { status: 200 });
     }) as typeof fetch;
     const sleeps: number[] = [];
-    const days = await fetchDays("tok", flaky, async (ms: number) => {
+    const days = await fetchDays("tok", "octocat", flaky, async (ms: number) => {
       sleeps.push(ms);
     });
     expect(calls).toBe(3);
@@ -71,7 +70,7 @@ describe("fetchContributions", () => {
 
   it("test_graphql_errors_throw", async () => {
     await expect(
-      fetchDays("tok", mockFetch({ errors: [{ message: "Bad credentials", type: "INSUFFICIENT_SCOPES" }] }), noSleep),
+      fetchDays("tok", "octocat", mockFetch({ errors: [{ message: "Bad credentials", type: "INSUFFICIENT_SCOPES" }] }), noSleep),
     ).rejects.toThrow("INSUFFICIENT_SCOPES: Bad credentials");
   });
 });
