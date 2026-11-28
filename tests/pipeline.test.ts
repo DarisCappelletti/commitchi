@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { run } from "../src/index.js";
 import { commitIfChanged } from "../src/git.js";
 import { MARKER_START } from "../src/readme.js";
+import { saveState } from "../src/state.js";
 
 const exec = promisify(execFile);
 const DAY_MS = 86_400_000;
@@ -96,6 +97,14 @@ describe("pipeline", () => {
   });
 
   it("fled: note replaces sprite link and state records fled", async () => {
+    saveState(join(dir, "commitchi-state.json"), {
+      version: 1,
+      birth: isoDay(20),
+      peakStreak: 0,
+      stage: "egg",
+      lastEvolution: isoDay(20),
+      fled: false,
+    });
     await run(envFor(dir), fixtureFor([20]));
     const readme = readFileSync(join(dir, "README.md"), "utf8");
     expect(readme).toContain("ran away");
