@@ -118,7 +118,16 @@ describe("pipeline", () => {
     await exec("git", ["push", "--quiet", "origin", "HEAD"], { cwd: other });
     rmSync(other, { recursive: true, force: true });
 
-    await run(envFor(dir), fixtureFor([1, 2]));
+    await exec("git", ["config", "--unset", "user.email"], { cwd: dir });
+    await exec("git", ["config", "--unset", "user.name"], { cwd: dir });
+
+    const prevGlobal = process.env.GIT_CONFIG_GLOBAL;
+    process.env.GIT_CONFIG_GLOBAL = "";
+    try {
+      await run(envFor(dir), fixtureFor([1, 2]));
+    } finally {
+      process.env.GIT_CONFIG_GLOBAL = prevGlobal;
+    }
 
     const count = await exec("git", ["rev-list", "--count", "HEAD"], { cwd: remote });
     expect(Number(count.stdout.trim())).toBe(3);
