@@ -49,7 +49,9 @@ export async function fetchDays(
     errors?: { message: string }[];
   };
   if (body.errors?.length) {
-    throw new Error(`GitHub API error: ${body.errors.map((e) => e.message).join("; ")}`);
+    throw new Error(
+      `GitHub API error: ${body.errors.map((e) => `${e.type ? e.type + ": " : ""}${e.message}`).join("; ")}`,
+    );
   }
   const collection = (
     body.data as

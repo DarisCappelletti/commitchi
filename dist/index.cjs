@@ -7637,7 +7637,9 @@ async function fetchDays(token, from, to, get = fetch) {
   }
   const body = await res.json();
   if (body.errors?.length) {
-    throw new Error(`GitHub API error: ${body.errors.map((e) => e.message).join("; ")}`);
+    throw new Error(
+      `GitHub API error: ${body.errors.map((e) => `${e.type ? e.type + ": " : ""}${e.message}`).join("; ")}`
+    );
   }
   const collection = body.data?.viewer?.contributionsCollection?.contributionCalendar;
   const days = [];
@@ -8034,8 +8036,9 @@ async function run(env, fetchFn) {
   );
   const now = /* @__PURE__ */ new Date();
   const today = now.toISOString().slice(0, 10);
-  const from = new Date(now.getTime() - 365 * DAY_MS2).toISOString();
-  const days = await fetchDays(token ?? "", from, now.toISOString(), fetchFn ?? fetch);
+  const isoSeconds = (d) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
+  const from = new Date(now.getTime() - 363 * DAY_MS2);
+  const days = await fetchDays(token ?? "", isoSeconds(from), isoSeconds(now), fetchFn ?? fetch);
   const statePath = (0, import_node_path.join)(workspace, "commitchi-state.json");
   const existing = loadState(statePath);
   const birth = existing?.birth ?? today;

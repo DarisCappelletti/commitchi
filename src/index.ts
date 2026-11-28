@@ -43,8 +43,9 @@ export async function run(env: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promi
 
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
-  const from = new Date(now.getTime() - 365 * DAY_MS).toISOString();
-  const days = await fetchDays(token ?? "", from, now.toISOString(), fetchFn ?? fetch);
+  const isoSeconds = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
+  const from = new Date(now.getTime() - 363 * DAY_MS);
+  const days = await fetchDays(token ?? "", isoSeconds(from), isoSeconds(now), fetchFn ?? fetch);
 
   const statePath = join(workspace, "commitchi-state.json");
   const existing = loadState(statePath);
