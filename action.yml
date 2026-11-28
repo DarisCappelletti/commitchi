@@ -1,0 +1,5 @@
+name: Commitchi
+description: Tamagotchi creature for your GitHub profile README
+runs:
+  using: node20
+  main: dist/index.js
