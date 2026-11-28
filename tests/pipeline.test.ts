@@ -107,6 +107,26 @@ describe("pipeline", () => {
     expect(Number(after.stdout.trim())).toBe(before);
   });
 
+  it("pushes with a rebase when the remote moved ahead of the checkout", async () => {
+    const other = mkdtempSync(join(tmpdir(), "commitchi-other-"));
+    await exec("git", ["clone", "--quiet", remote, other]);
+    await exec("git", ["config", "user.email", "other@example.com"], { cwd: other });
+    await exec("git", ["config", "user.name", "Other"], { cwd: other });
+    writeFileSync(join(other, "other.txt"), "web edit\n");
+    await exec("git", ["add", "-A"], { cwd: other });
+    await exec("git", ["commit", "-q", "-m", "web edit"], { cwd: other });
+    await exec("git", ["push", "--quiet", "origin", "HEAD"], { cwd: other });
+    rmSync(other, { recursive: true, force: true });
+
+    await run(envFor(dir), fixtureFor([1, 2]));
+
+    const count = await exec("git", ["rev-list", "--count", "HEAD"], { cwd: remote });
+    expect(Number(count.stdout.trim())).toBe(3);
+    const log = await exec("git", ["log", "-2", "--format=%s"], { cwd: remote });
+    expect(log.stdout.split("\n")[0]).toBe("chore(commitchi): update creature [skip ci]");
+    expect(log.stdout).toContain("web edit");
+  });
+
   it("query fetches the profile owner's contributions, not the bot's", async () => {
     let body: unknown;
     const get = (async (_url: string | URL, init?: RequestInit) => {

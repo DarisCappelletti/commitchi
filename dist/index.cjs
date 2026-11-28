@@ -8021,7 +8021,10 @@ async function commitIfChanged(files, message, cwd, actor) {
   );
   const remotes = await exec("git", ["remote"], { cwd });
   if (remotes.stdout.trim()) {
-    await exec("git", ["push", "--quiet", "origin", "HEAD"], { cwd });
+    const { stdout: branch } = await exec("git", ["rev-parse", "--abbrev-ref", "HEAD"], { cwd });
+    await exec("git", ["fetch", "origin"], { cwd });
+    await exec("git", ["pull", "--rebase", "origin", branch.trim()], { cwd });
+    await exec("git", ["push", "--quiet", "origin", branch.trim()], { cwd });
   }
   return true;
 }
