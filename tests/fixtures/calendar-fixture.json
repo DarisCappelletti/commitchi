@@ -1,0 +1,25 @@
+{
+  "data": {
+    "user": {
+      "contributionsCollection": {
+        "contributionCalendar": {
+          "weeks": [
+            {
+              "contributionDays": [
+                { "date": "2026-11-08T00:00:00.000Z", "contributionCount": 2 },
+                { "date": "2026-11-01T00:00:00.000Z", "contributionCount": 0 },
+                { "date": "2026-11-07T00:00:00.000Z", "contributionCount": 5 }
+              ]
+            },
+            {
+              "contributionDays": [
+                { "date": "2026-11-15T00:00:00.000Z", "contributionCount": 1 },
+                { "date": "2026-11-14T00:00:00.000Z", "contributionCount": 0 }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}
