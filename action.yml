@@ -1,5 +1,17 @@
-name: Commitchi
-description: Tamagotchi creature for your GitHub profile README
+name: 'Commitchi'
+description: 'A Tamagotchi-style creature that lives in your GitHub profile README and grows with your commit streak.'
+inputs:
+  token:
+    description: 'GitHub token with contents:write access to this repository.'
+    required: false
+    default: ${{ github.token }}
+  config-path:
+    description: 'Optional path to a commitchi.yml config file.'
+    required: false
+    default: 'commitchi.yml'
 runs:
-  using: node20
-  main: dist/index.js
+  using: 'node20'
+  main: 'dist/index.cjs'
+branding:
+  icon: 'heart'
+  color: 'green'

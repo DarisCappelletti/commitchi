@@ -1,0 +1,29 @@
+# Copy this file to commitchi.yml in the root of your profile repository.
+# Every field is optional: missing fields keep their default.
+
+thresholds:
+  stage:
+    baby: 1
+    young: 3
+    adult: 7
+    sage: 30
+  mood:
+    pensive: 1
+    sad: 3
+    sleeping: 7
+  fled: 14
+
+fled:
+  enabled: true
+  after: 14
+
+microstoria: [daysLived, bestStreak, lastEvolution]
+# microstoria: false
+
+# Override sprite colors by palette character:
+# palette:
+#   b: "#ff6b6b"
+#   s: "#ffe66d"
+
+# statusLine: "Level: {stage} | Streak: {streak} days | Mood: {mood}"
+blockPosition: end

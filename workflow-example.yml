@@ -1,0 +1,16 @@
+name: Commitchi
+on:
+  schedule:
+    - cron: "23 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        # Se copi questo workflow nel tuo repo profilo, sostituisci "./" con "uses: <owner>/commitchi@v1"
