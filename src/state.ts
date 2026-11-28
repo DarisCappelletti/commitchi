@@ -35,6 +35,7 @@ export function updateState(
   streak: number,
   stage: Stage,
   today: string,
+  fledNow = false,
 ): CreatureState {
   if (state === undefined) {
     return {
@@ -43,7 +44,7 @@ export function updateState(
       peakStreak: Math.max(streak, 0),
       stage,
       lastEvolution: today,
-      fled: false,
+      fled: fledNow,
     };
   }
   const stageChanged = state.stage !== stage;
@@ -52,6 +53,6 @@ export function updateState(
     peakStreak: Math.max(state.peakStreak, Math.max(streak, 0)),
     stage,
     lastEvolution: stageChanged ? today : state.lastEvolution,
-    fled: state.fled && streak <= 0,
+    fled: fledNow ? true : streak > 0 ? false : state.fled,
   };
 }

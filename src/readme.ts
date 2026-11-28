@@ -56,9 +56,24 @@ export function renderBlock(
   return `${MARKER_START}\n${lines.join("\n\n")}\n${MARKER_END}`;
 }
 
-export function updateReadme(readme: string, block: string): string {
+export function updateReadme(
+  readme: string,
+  block: string,
+  position: "end" | "afterLastHeading" = "end",
+): string {
   const start = readme.indexOf(MARKER_START);
   if (start === -1) {
+    if (position === "afterLastHeading") {
+      const lines = readme.split("\n");
+      let lastHeading = -1;
+      for (let i = 0; i < lines.length; i++) {
+        if (/^#{1,6} /.test(lines[i])) lastHeading = i;
+      }
+      if (lastHeading >= 0) {
+        lines.splice(lastHeading + 1, 0, "", block);
+        return lines.join("\n");
+      }
+    }
     const base = readme.endsWith("\n") ? readme : readme + "\n";
     return `${base}\n${block}\n`;
   }

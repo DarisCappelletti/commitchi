@@ -53,9 +53,9 @@ export async function fetchDays(
   }
   const collection = (
     body.data as
-      | { user?: { contributionsCollection?: { contributionCalendar?: { weeks?: { contributionDays?: { date: string; contributionCount: number }[] }[] } } } }
+      | { viewer?: { contributionsCollection?: { contributionCalendar?: { weeks?: { contributionDays?: { date: string; contributionCount: number }[] }[] } } } }
       | undefined
-  )?.user?.contributionsCollection?.contributionCalendar;
+  )?.viewer?.contributionsCollection?.contributionCalendar;
   const days: Day[] = [];
   for (const week of collection?.weeks ?? []) {
     for (const d of week.contributionDays ?? []) {
