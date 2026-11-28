@@ -23,7 +23,7 @@ export function buildQuery(): { query: string; variables: Record<string, never> 
   };
 }
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 
 export async function fetchDays(
   token: string,
