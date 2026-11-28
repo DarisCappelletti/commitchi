@@ -15,12 +15,16 @@ function mockFetch(body: unknown): typeof fetch {
     })) as typeof fetch;
 }
 
+const noSleep = async () => {};
+
 describe("fetchContributions", () => {
   it("test_build_query", () => {
-    const q = buildQuery("2025-11-29T00:00:00Z", "2026-11-28T00:00:00Z");
+    const q = buildQuery();
     expect(q.query).toContain("contributionsCollection");
     expect(q.query).toContain("contributionCalendar");
-    expect(q.variables).toEqual({ from: "2025-11-29T00:00:00Z", to: "2026-11-28T00:00:00Z" });
+    expect(q.query).not.toContain("$from");
+    expect(q.query).not.toContain("$to");
+    expect(q.variables).toEqual({});
   });
 
   it("test_parses_fixture", async () => {
@@ -29,7 +33,7 @@ describe("fetchContributions", () => {
       called = { url: String(url), init };
       return new Response(JSON.stringify(loadFixture("calendar-fixture.json")), { status: 200 });
     }) as typeof fetch;
-    const days = await fetchDays("tok", "2026-11-01T00:00:00Z", "2026-11-15T00:00:00Z", get);
+    const days = await fetchDays("tok", get, noSleep);
     expect(called?.url).toBe("https://api.github.com/graphql");
     const auth = called?.init?.headers as Record<string, string>;
     expect(auth.Authorization).toBe("Bearer tok");
@@ -43,18 +47,31 @@ describe("fetchContributions", () => {
   });
 
   it("test_short_history_fixture", async () => {
-    const days = await fetchDays(
-      "tok",
-      "2026-11-01T00:00:00Z",
-      "2026-11-20T00:00:00Z",
-      mockFetch(loadFixture("calendar-short.json")),
-    );
+    const days = await fetchDays("tok", mockFetch(loadFixture("calendar-short.json")), noSleep);
+    expect(days).toEqual([{ date: "2026-11-20", count: 3 }]);
+  });
+
+  it("retries transient GraphQL errors before succeeding", async () => {
+    let calls = 0;
+    const flaky = (async () => {
+      calls++;
+      if (calls < 3) {
+        return new Response(JSON.stringify({ errors: [{ message: "Something went wrong" }] }), { status: 200 });
+      }
+      return new Response(JSON.stringify(loadFixture("calendar-short.json")), { status: 200 });
+    }) as typeof fetch;
+    const sleeps: number[] = [];
+    const days = await fetchDays("tok", flaky, async (ms: number) => {
+      sleeps.push(ms);
+    });
+    expect(calls).toBe(3);
+    expect(sleeps).toEqual([1000, 3000]);
     expect(days).toEqual([{ date: "2026-11-20", count: 3 }]);
   });
 
   it("test_graphql_errors_throw", async () => {
     await expect(
-      fetchDays("tok", "2026-11-01T00:00:00Z", "2026-11-15T00:00:00Z", mockFetch({ errors: [{ message: "Bad credentials" }] })),
-    ).rejects.toThrow("Bad credentials");
+      fetchDays("tok", mockFetch({ errors: [{ message: "Bad credentials", type: "INSUFFICIENT_SCOPES" }] }), noSleep),
+    ).rejects.toThrow("INSUFFICIENT_SCOPES: Bad credentials");
   });
 });

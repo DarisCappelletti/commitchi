@@ -7602,11 +7602,12 @@ function loadConfig(yamlPath, inputs) {
 
 // src/fetchContributions.ts
 var ENDPOINT = "https://api.github.com/graphql";
-function buildQuery(from, to) {
+var RETRY_DELAYS_MS = [1e3, 3e3];
+function buildQuery() {
   return {
-    query: `query($from: DateTime!, $to: DateTime!) {
+    query: `query {
   viewer {
-    contributionsCollection(from: $from, to: $to) {
+    contributionsCollection {
       contributionCalendar {
         weeks {
           contributionDays {
@@ -7618,38 +7619,45 @@ function buildQuery(from, to) {
     }
   }
 }`,
-    variables: { from, to }
+    variables: {}
   };
 }
-async function fetchDays(token, from, to, get = fetch) {
-  const { query, variables } = buildQuery(from, to);
-  const res = await get(ENDPOINT, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${token}`,
-      "Content-Type": "application/json",
-      "User-Agent": "commitchi-action"
-    },
-    body: JSON.stringify({ query, variables })
-  });
-  if (!res.ok) {
-    throw new Error(`GitHub API returned ${res.status}`);
-  }
-  const body = await res.json();
-  if (body.errors?.length) {
-    throw new Error(
-      `GitHub API error: ${body.errors.map((e) => `${e.type ? e.type + ": " : ""}${e.message}`).join("; ")}`
-    );
-  }
-  const collection = body.data?.viewer?.contributionsCollection?.contributionCalendar;
-  const days = [];
-  for (const week of collection?.weeks ?? []) {
-    for (const d of week.contributionDays ?? []) {
-      days.push({ date: d.date.slice(0, 10), count: d.contributionCount });
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function fetchDays(token, get = fetch, wait = sleep) {
+  const { query, variables } = buildQuery();
+  for (let attempt = 0; ; attempt++) {
+    const res = await get(ENDPOINT, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+        "User-Agent": "commitchi-action"
+      },
+      body: JSON.stringify({ query, variables })
+    });
+    if (!res.ok) {
+      throw new Error(`GitHub API returned ${res.status}`);
     }
+    const body = await res.json();
+    if (body.errors?.length) {
+      if (attempt >= RETRY_DELAYS_MS.length) {
+        throw new Error(
+          `GitHub API error: ${body.errors.map((e) => `${e.type ? e.type + ": " : ""}${e.message}`).join("; ")}`
+        );
+      }
+      await wait(RETRY_DELAYS_MS[attempt]);
+      continue;
+    }
+    const collection = body.data?.viewer?.contributionsCollection?.contributionCalendar;
+    const days = [];
+    for (const week of collection?.weeks ?? []) {
+      for (const d of week.contributionDays ?? []) {
+        days.push({ date: d.date.slice(0, 10), count: d.contributionCount });
+      }
+    }
+    days.sort((a, b) => a.date.localeCompare(b.date));
+    return days;
   }
-  days.sort((a, b) => a.date.localeCompare(b.date));
-  return days;
 }
 
 // src/render.ts
@@ -8016,7 +8024,6 @@ async function commitIfChanged(files, message, cwd, actor) {
 }
 
 // src/index.ts
-var DAY_MS2 = 864e5;
 function inputsFromEnv(env) {
   const out = {};
   for (const [key, value] of Object.entries(env)) {
@@ -8036,9 +8043,7 @@ async function run(env, fetchFn) {
   );
   const now = /* @__PURE__ */ new Date();
   const today = now.toISOString().slice(0, 10);
-  const isoSeconds = (d) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
-  const from = new Date(now.getTime() - 363 * DAY_MS2);
-  const days = await fetchDays(token ?? "", isoSeconds(from), isoSeconds(now), fetchFn ?? fetch);
+  const days = await fetchDays(token ?? "", fetchFn ?? fetch);
   const statePath = (0, import_node_path.join)(workspace, "commitchi-state.json");
   const existing = loadState(statePath);
   const birth = existing?.birth ?? today;

@@ -15,8 +15,6 @@ import { spriteFor } from "./sprites/index.js";
 import { renderBlock, updateReadme } from "./readme.js";
 import { commitIfChanged } from "./git.js";
 
-const DAY_MS = 86_400_000;
-
 function inputsFromEnv(env: NodeJS.ProcessEnv): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [key, value] of Object.entries(env)) {
@@ -43,9 +41,7 @@ export async function run(env: NodeJS.ProcessEnv, fetchFn?: typeof fetch): Promi
 
   const now = new Date();
   const today = now.toISOString().slice(0, 10);
-  const isoSeconds = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
-  const from = new Date(now.getTime() - 363 * DAY_MS);
-  const days = await fetchDays(token ?? "", isoSeconds(from), isoSeconds(now), fetchFn ?? fetch);
+  const days = await fetchDays(token ?? "", fetchFn ?? fetch);
 
   const statePath = join(workspace, "commitchi-state.json");
   const existing = loadState(statePath);

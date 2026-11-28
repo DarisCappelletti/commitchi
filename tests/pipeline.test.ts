@@ -102,19 +102,16 @@ describe("pipeline", () => {
     expect(Number(after.stdout.trim())).toBe(before);
   });
 
-  it("request window stays safely under the one-year GraphQL limit", async () => {
+  it("query uses the API default one-year window (no from/to args)", async () => {
     let body: unknown;
     const get = (async (_url: string | URL, init?: RequestInit) => {
       body = JSON.parse(String(init?.body));
       return new Response(JSON.stringify({ data: { viewer: { contributionsCollection: { contributionCalendar: { weeks: [] } } } } }), { status: 200 });
     }) as typeof fetch;
     await run(envFor(dir), get);
-    const { from, to } = (body as { variables: { from: string; to: string } }).variables;
-    expect(from).not.toMatch(/\.\d+Z$/);
-    expect(to).not.toMatch(/\.\d+Z$/);
-    const spanDays = (Date.parse(to) - Date.parse(from)) / 86_400_000;
-    expect(spanDays).toBeGreaterThan(360);
-    expect(spanDays).toBeLessThan(364.5);
+    const sent = body as { variables: Record<string, unknown> };
+    expect(sent.variables).toEqual({});
+    expect((body as { query: string }).query).not.toContain("$from");
   });
 });
 
