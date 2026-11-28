@@ -61,7 +61,7 @@ export function updateReadme(
   block: string,
   position: "end" | "afterLastHeading" = "end",
 ): string {
-  const start = readme.indexOf(MARKER_START);
+  const start = readme.lastIndexOf(MARKER_START);
   if (start === -1) {
     if (position === "afterLastHeading") {
       const lines = readme.split("\n");
@@ -77,7 +77,11 @@ export function updateReadme(
     const base = readme.endsWith("\n") ? readme : readme + "\n";
     return `${base}\n${block}\n`;
   }
-  const end = readme.indexOf(MARKER_END);
-  if (end === -1) return readme;
+  const end = readme.indexOf(MARKER_END, start + MARKER_START.length);
+  if (end === -1) {
+    throw new Error(
+      "commitchi: README has a 'commitchi:start' marker without a matching 'commitchi:end'",
+    );
+  }
   return readme.slice(0, start) + block + readme.slice(end + MARKER_END.length);
 }

@@ -26,5 +26,9 @@ export async function commitIfChanged(
     ],
     { cwd },
   );
+  const remotes = await exec("git", ["remote"], { cwd });
+  if (remotes.stdout.trim()) {
+    await exec("git", ["push", "--quiet", "origin", "HEAD"], { cwd });
+  }
   return true;
 }

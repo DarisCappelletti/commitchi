@@ -47,6 +47,16 @@ export function updateState(
       fled: fledNow,
     };
   }
+  if (state.fled && streak > 0) {
+    return {
+      version: 1,
+      birth: today,
+      peakStreak: Math.max(streak, 0),
+      stage,
+      lastEvolution: today,
+      fled: false,
+    };
+  }
   const stageChanged = state.stage !== stage;
   return {
     ...state,

@@ -35,6 +35,7 @@ function fixtureFor(greens: number[]): typeof fetch {
 }
 
 let dir: string;
+let remote: string;
 beforeEach(async () => {
   dir = mkdtempSync(join(tmpdir(), "commitchi-ws-"));
   await exec("git", ["init", "-q"], { cwd: dir });
@@ -43,6 +44,9 @@ beforeEach(async () => {
   writeFileSync(join(dir, "README.md"), "# Profile\n\nAbout me.\n");
   await exec("git", ["add", "-A"], { cwd: dir });
   await exec("git", ["commit", "-q", "-m", "init"], { cwd: dir });
+  remote = mkdtempSync(join(tmpdir(), "commitchi-remote-"));
+  await exec("git", ["clone", "--bare", "--quiet", dir, remote]);
+  await exec("git", ["remote", "add", "origin", remote], { cwd: dir });
   return () => rmSync(dir, { recursive: true, force: true });
 });
 
@@ -84,6 +88,18 @@ describe("pipeline", () => {
     expect(readme).not.toContain("Level:");
     const state = JSON.parse(readFileSync(join(dir, "commitchi-state.json"), "utf8"));
     expect(state.fled).toBe(true);
+  });
+
+  it("scheduled run pushes the creature commit to origin", async () => {
+    await run(envFor(dir), fixtureFor([1, 2]));
+    const pushed = await exec("git", ["rev-list", "--count", "HEAD"], { cwd: remote });
+    expect(Number(pushed.stdout.trim())).toBe(2);
+    const log = await exec("git", ["log", "-1", "--format=%s"], { cwd: remote });
+    expect(log.stdout.trim()).toBe("chore(commitchi): update creature [skip ci]");
+    const before = Number(pushed.stdout.trim());
+    await run(envFor(dir), fixtureFor([1, 2]));
+    const after = await exec("git", ["rev-list", "--count", "HEAD"], { cwd: remote });
+    expect(Number(after.stdout.trim())).toBe(before);
   });
 });
 

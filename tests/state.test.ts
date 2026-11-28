@@ -80,6 +80,23 @@ describe("state", () => {
     expect(still.fled).toBe(true);
   });
 
+  it("test_fled_rebirth_resets_progress", () => {
+    const sageFled = {
+      version: 1 as const,
+      birth: "2026-09-01",
+      peakStreak: 30,
+      stage: "sage" as const,
+      lastEvolution: "2026-10-01",
+      fled: true,
+    };
+    const s = updateState(sageFled, 1, "egg", "2026-11-28");
+    expect(s.fled).toBe(false);
+    expect(s.stage).toBe("egg");
+    expect(s.peakStreak).toBe(1);
+    expect(s.birth).toBe("2026-11-28");
+    expect(s.lastEvolution).toBe("2026-11-28");
+  });
+
   it("saveState writes readable JSON that loadState returns", () => {
     const p = join(dir, "commitchi-state.json");
     const s = updateState(undefined, 2, "baby", "2026-11-28");

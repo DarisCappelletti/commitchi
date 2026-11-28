@@ -87,4 +87,19 @@ describe("updateReadme", () => {
     const once = updateReadme("# t\n", block);
     expect(updateReadme(once, block)).toBe(once);
   });
+
+  it("replaces the real block even when markers are quoted earlier", () => {
+    const readme =
+      "note with `<!-- commitchi:start -->` quoted\n\n" +
+      `${MARKER_START}\nold\n${MARKER_END}\nafter\n`;
+    const out = updateReadme(readme, `${MARKER_START}\nnew\n${MARKER_END}`);
+    expect(out).toContain("quoted");
+    expect(out).toContain("new");
+    expect(out).not.toContain("old");
+    expect(out.indexOf("quoted")).toBeLessThan(out.indexOf("new"));
+  });
+
+  it("throws when the start marker exists without an end marker", () => {
+    expect(() => updateReadme("a\n" + MARKER_START + "\nb", MARKER_START + "\nx\n" + MARKER_END)).toThrow();
+  });
 });

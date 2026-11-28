@@ -7445,6 +7445,16 @@ function updateState(state, streak, stage, today, fledNow = false) {
       fled: fledNow
     };
   }
+  if (state.fled && streak > 0) {
+    return {
+      version: 1,
+      birth: today,
+      peakStreak: Math.max(streak, 0),
+      stage,
+      lastEvolution: today,
+      fled: false
+    };
+  }
   const stageChanged = state.stage !== stage;
   return {
     ...state,
@@ -7947,7 +7957,7 @@ ${lines.join("\n\n")}
 ${MARKER_END}`;
 }
 function updateReadme(readme, block, position = "end") {
-  const start = readme.indexOf(MARKER_START);
+  const start = readme.lastIndexOf(MARKER_START);
   if (start === -1) {
     if (position === "afterLastHeading") {
       const lines = readme.split("\n");
@@ -7965,8 +7975,12 @@ function updateReadme(readme, block, position = "end") {
 ${block}
 `;
   }
-  const end = readme.indexOf(MARKER_END);
-  if (end === -1) return readme;
+  const end = readme.indexOf(MARKER_END, start + MARKER_START.length);
+  if (end === -1) {
+    throw new Error(
+      "commitchi: README has a 'commitchi:start' marker without a matching 'commitchi:end'"
+    );
+  }
   return readme.slice(0, start) + block + readme.slice(end + MARKER_END.length);
 }
 
@@ -7992,6 +8006,10 @@ async function commitIfChanged(files, message, cwd, actor) {
     ],
     { cwd }
   );
+  const remotes = await exec("git", ["remote"], { cwd });
+  if (remotes.stdout.trim()) {
+    await exec("git", ["push", "--quiet", "origin", "HEAD"], { cwd });
+  }
   return true;
 }
 
